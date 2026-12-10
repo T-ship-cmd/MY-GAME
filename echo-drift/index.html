@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport"
+			content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+		<meta name="theme-color" content="#05070f" />
+		<title>回声迷航 Echo Drift</title>
+		<link rel="icon" type="image/png" href="img/favicon.png" />
+		<link rel="stylesheet" href="css/style.css" />
+	</head>
+	<body>
+
+		<!-- ============ 游戏主容器 ============ -->
+		<div id="game-wrap">
+			<canvas id="game-canvas"></canvas>
+
+			<!-- ============ 顶部 HUD ============ -->
+			<div id="hud" class="hidden">
+				<div class="hud-left">
+					<div class="hud-chip" id="hud-level">
+						<span class="hud-label">区域</span>
+						<span class="hud-value" id="hud-level-value">1 / 3</span>
+					</div>
+					<div class="hud-chip" id="hud-lives">
+						<span class="hud-label">生命</span>
+						<span class="hud-value lives" id="hud-lives-value">●●●</span>
+					</div>
+				</div>
+
+				<div class="hud-center">
+					<div class="energy-wrap">
+						<span class="energy-icon" id="wave-count">声波 0/3</span>
+						<div class="energy-bar">
+							<div class="energy-fill" id="energy-fill"></div>
+						</div>
+					</div>
+				</div>
+
+				<div class="hud-right">
+					<div class="hud-chip">
+						<span class="hud-label">晶体</span>
+						<span class="hud-value crystal" id="hud-crystal-value">0</span>
+					</div>
+					<div class="hud-chip">
+						<span class="hud-label">时间</span>
+						<span class="hud-value" id="hud-time-value">00:00</span>
+					</div>
+					<button class="icon-btn" id="btn-pause" title="暂停 (Esc)">❚❚</button>
+					<button class="icon-btn" id="btn-sound" title="音效开关">♪</button>
+				</div>
+			</div>
+
+			<!-- ============ 移动端控制 ============ -->
+			<div id="touch-controls" class="hidden">
+				<div id="joystick">
+					<div id="joystick-knob"></div>
+				</div>
+				<button id="btn-wave" class="wave-btn">
+					<span class="wave-btn-ring"></span>
+					<span class="wave-btn-text">声波</span>
+				</button>
+			</div>
+
+			<!-- ============ 轻提示 ============ -->
+			<div id="toast" class="toast"></div>
+
+			<!-- ============ 状态条（防御型技能生效中） ============ -->
+			<div id="buff-bar" class="hidden"></div>
+
+			<!-- ============ 技能栏（3 个技能框） ============ -->
+			<div id="skill-bar" class="hidden">
+				<button class="skill-slot" data-slot="0">
+					<span class="sk-key">1</span>
+					<span class="sk-icon">◎</span>
+					<span class="sk-name">声波</span>
+					<span class="sk-cost"><b>3</b></span>
+				</button>
+				<button class="skill-slot locked" data-slot="1">
+					<span class="sk-key">2</span>
+					<span class="sk-icon">—</span>
+					<span class="sk-name">未解锁</span>
+					<span class="sk-cost"><b>?</b></span>
+				</button>
+				<button class="skill-slot locked" data-slot="2">
+					<span class="sk-key">3</span>
+					<span class="sk-icon">—</span>
+					<span class="sk-name">未解锁</span>
+					<span class="sk-cost"><b>?</b></span>
+				</button>
+			</div>
+
+			<!-- ============ 开始菜单 ============ -->
+			<div id="menu" class="overlay">
+				<div class="menu-bg"></div>
+				<div class="menu-content">
+					<img src="img/logo.png" alt="回声迷航 Logo" class="menu-logo" />
+					<p class="menu-subtitle">ECHO&nbsp;DRIFT · 黑暗中的声波探索</p>
+
+					<div class="menu-guide">
+						<div class="guide-item">
+							<span class="guide-dot cyan"></span>
+							<div><b>声波探路</b>
+								<p>视野漆黑，<b class="hl">收集 3 个晶体才能发射一次声波</b>，让墙壁短暂显形</p>
+							</div>
+						</div>
+						<div class="guide-item">
+							<span class="guide-dot gold"></span>
+							<div><b>晶体即弹药</b>
+								<p>晶体是声波的唯一来源，攒够 3 个才能发射一次</p>
+							</div>
+						</div>
+						<div class="guide-item">
+							<span class="guide-dot red"></span>
+							<div><b>暗影会追击</b>
+								<p><b class="hl">第二、三关</b>的暗影一旦发现你就会一直追；声波能眩晕它们，让它们重新回到巡逻</p>
+							</div>
+						</div>
+						<div class="guide-item">
+							<span class="guide-dot gold"></span>
+							<div><b>技能箱 · Boss</b>
+								<p>第二关通关口有技能箱：<b class="hl">三个技能里选两个</b>（攻防混合）；第三关出口由 Boss 远远看守</p>
+							</div>
+						</div>
+					</div>
+
+					<button class="neon-btn primary" id="btn-start">开始探索</button>
+					<p class="menu-keys">
+						<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 方向键 移动
+						&nbsp;·&nbsp; <kbd>空格</kbd> 发射声波
+						&nbsp;·&nbsp; <kbd>Esc</kbd> 暂停
+					</p>
+					<p class="menu-keys mobile-only">手机：左下摇杆移动，右下按钮发射声波</p>
+				</div>
+			</div>
+
+			<!-- ============ 暂停弹窗 ============ -->
+			<div id="pause-modal" class="overlay hidden">
+				<div class="modal-card">
+					<h2 class="modal-title">已暂停</h2>
+					<p class="modal-tip">回声在黑暗中等待你</p>
+					<button class="neon-btn primary" id="btn-resume">继续探索</button>
+					<button class="neon-btn ghost" id="btn-restart">重新开始本关</button>
+					<button class="neon-btn ghost" id="btn-quit">返回主菜单</button>
+				</div>
+			</div>
+
+			<!-- ============ 技能箱弹窗 ============ -->
+			<div id="chest-modal" class="overlay hidden">
+				<div class="modal-card chest-card">
+					<p class="chest-kicker">SKILL BOX</p>
+					<h2 class="modal-title gold">三选二</h2>
+					<p class="modal-tip">箱子刷出 3 个技能（攻击型 + 防御型混合），只能带走其中 2 个，装进第 2、3 格</p>
+					<div id="chest-slots" class="chest-slots"></div>
+					<div class="chest-fixed">
+						<span class="cf-key">1</span>
+						<span class="cf-icon">◎</span>
+						<span class="cf-name">声波</span>
+						<span class="cf-note">初始眩晕技能 · 固定不参与选择</span>
+					</div>
+					<button class="neon-btn primary" id="btn-chest-claim" disabled>请选择 2 个技能（0 / 2）</button>
+				</div>
+			</div>
+
+			<!-- ============ 关卡过渡 ============ -->
+			<div id="level-banner" class="overlay hidden">
+				<div class="banner-card">
+					<p class="banner-kicker" id="banner-kicker">区域 1</p>
+					<h2 class="banner-title" id="banner-title">回声初醒</h2>
+					<p class="banner-desc" id="banner-desc">熟悉声波，找到出口</p>
+				</div>
+			</div>
+
+			<!-- ============ 过关弹窗 ============ -->
+			<div id="clear-modal" class="overlay hidden">
+				<div class="modal-card">
+					<h2 class="modal-title success" id="clear-title">区域已穿越</h2>
+					<div class="stat-grid">
+						<div class="stat-box"><span class="stat-label">用时</span><span class="stat-value"
+								id="clear-time">00:00</span></div>
+						<div class="stat-box"><span class="stat-label">晶体</span><span class="stat-value"
+								id="clear-crystal">0 / 0</span></div>
+						<div class="stat-box"><span class="stat-label">得分</span><span class="stat-value"
+								id="clear-score">0</span></div>
+					</div>
+					<button class="neon-btn primary" id="btn-next">进入下一区域</button>
+				</div>
+			</div>
+
+			<!-- ============ 失败弹窗 ============ -->
+			<div id="over-modal" class="overlay hidden">
+				<div class="modal-card">
+					<h2 class="modal-title danger">信号中断</h2>
+					<p class="modal-tip" id="over-tip">暗影吞没了你的回声……</p>
+					<div class="stat-grid">
+						<div class="stat-box"><span class="stat-label">抵达区域</span><span class="stat-value"
+								id="over-level">1</span></div>
+						<div class="stat-box"><span class="stat-label">晶体</span><span class="stat-value"
+								id="over-crystal">0</span></div>
+						<div class="stat-box"><span class="stat-label">得分</span><span class="stat-value"
+								id="over-score">0</span></div>
+					</div>
+					<button class="neon-btn primary" id="btn-retry">重新挑战</button>
+					<button class="neon-btn ghost" id="btn-over-menu">返回主菜单</button>
+				</div>
+			</div>
+
+			<!-- ============ 通关弹窗 ============ -->
+			<div id="win-modal" class="overlay hidden">
+				<div class="modal-card">
+					<h2 class="modal-title success">回声归航</h2>
+					<p class="modal-tip">你穿越了全部黑暗，回声终于抵达彼岸。</p>
+					<div class="stat-grid">
+						<div class="stat-box"><span class="stat-label">总用时</span><span class="stat-value"
+								id="win-time">00:00</span></div>
+						<div class="stat-box"><span class="stat-label">晶体</span><span class="stat-value"
+								id="win-crystal">0</span></div>
+						<div class="stat-box"><span class="stat-label">总分</span><span class="stat-value"
+								id="win-score">0</span></div>
+					</div>
+					<button class="neon-btn primary" id="btn-play-again">再玩一次</button>
+				</div>
+			</div>
+
+		</div>
+
+		<script src="js/game.js"></script>
+	</body>
+</html>
